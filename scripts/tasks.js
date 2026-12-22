@@ -29,6 +29,7 @@ let tags = [];
 try { tags = JSON.parse(localStorage.getItem('pomo-tags')) || []; } catch {}
 const saveTags = () => localStorage.setItem('pomo-tags', JSON.stringify(tags));
 const NEW_TAG = '__new__'; // sentinel value of the "add a tag" option
+const DEL_TAG = '__del__'; // and of "remove this tag"
 
 // The current label, capped to match the leaderboard field. Read by profile.js when syncing.
 const taskText = () => $('task').value.trim().slice(0, 60);
@@ -49,6 +50,8 @@ function renderTags(sel) {
     opts.push(new Option(n, n));
   }
   opts.push(new Option('➕ New tag…', NEW_TAG));
+  // Only a tag with no sessions can go; used ones hold history.
+  if (cur && !taskTotals[cur]) opts.push(new Option(`🗑 Remove "${cur}"`, DEL_TAG));
   $('task').replaceChildren(...opts);
   $('task').value = cur;
   updateTaskBorder();
@@ -127,8 +130,19 @@ $('task').onchange = () => {
     window.sync?.();
     return;
   }
+  if (v === DEL_TAG) {
+    const cur = localStorage.getItem('pomo-task') || '';
+    if (working() && !fresh()) { // the session in progress will be logged under it
+      renderTags(cur);
+      return alert('This tag is in use. Finish or reset the timer first.');
+    }
+    tags = tags.filter(t => t !== cur);
+    saveTags();
+    localStorage.removeItem('pomo-task');
+    return renderTags('');
+  }
   localStorage.setItem('pomo-task', v);
-  updateTaskBorder();
+  renderTags(v); // the remove option depends on the picked tag
   window.sync?.();
 };
 

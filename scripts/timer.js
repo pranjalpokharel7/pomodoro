@@ -55,6 +55,8 @@ function pruneDays() {
   for (const k of Object.keys(days)) if (!keep.has(k)) delete days[k];
 }
 
+const fresh = () => !timer && remaining === duration(mode); // nothing in progress, not even paused
+
 function show() {
   const watch = mode === 'watch';
   const text = clock(watch ? Math.floor(elapsed() / 1000) * 1000 : remaining);
@@ -62,10 +64,9 @@ function show() {
   // The stopwatch has no end to count towards, so its ring laps once a minute.
   $('ring').style.strokeDashoffset = CIRC * (1 - (watch ? elapsed() % 60000 / 60000 : remaining / duration(mode)));
   // One extra button at most, and none until there is something to reset, log or skip.
-  const fresh = !timer && remaining === duration(mode);
-  $('reset').hidden = fresh || mode !== 'focus';
-  $('done').hidden = fresh || !watch;
-  $('skip').hidden = fresh || working();
+  $('reset').hidden = fresh() || mode !== 'focus';
+  $('done').hidden = fresh() || !watch;
+  $('skip').hidden = fresh() || working();
   $('total').textContent = hms(days[dayKey()]?.ms || 0); // the card shows today, not all-time
   $('sessions').textContent = days[dayKey()]?.n || 0;
   document.title = timer ? `${text} · ${TITLES[mode]}` : 'Pomodoro';
