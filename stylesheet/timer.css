@@ -91,6 +91,16 @@
 
 .controls button { padding: 0.5rem 1.4rem; }
 
+/* Roomier card where it fits. Shorter screens keep the tight spacing to avoid scrolling. */
+@media (min-height: 660px) {
+  main { padding-block: 1.6rem 1.5rem; }
+  .total .row { margin-bottom: 1.2rem; }
+  .modes { margin-bottom: 1.5rem; }
+  .timer { margin-bottom: 1.6rem; }
+  .task { margin-bottom: 1.3rem; }
+  body.zen .modename { margin-bottom: 1.2rem; }
+}
+
 /* Recent completed focus sessions: label on the left, duration on the right. */
 .history {
   display: flex;

@@ -40,6 +40,16 @@ function updateTaskBorder() {
   $('task').style.borderColor = tagColor(taskText()) || '';
 }
 
+// Timer-only view's title: the mode, with the tag on a second line when the time counts towards one.
+function renderTitle() {
+  const tag = working() && taskText();
+  $('modename').textContent = TITLES[mode];
+  if (!tag) return;
+  const line = document.createElement('span');
+  line.textContent = tag;
+  $('modename').append(line);
+}
+
 function renderTags(sel) {
   const cur = sel ?? ($('task').value || localStorage.getItem('pomo-task') || '');
   const names = new Set([...tags, ...Object.keys(taskTotals)].filter(Boolean));
@@ -55,6 +65,7 @@ function renderTags(sel) {
   $('task').replaceChildren(...opts);
   $('task').value = cur;
   updateTaskBorder();
+  renderTitle();
 }
 window.renderTags = renderTags; // profile.js calls this after a sign-in merge brings in new tags
 window.getSessionLog = () => sessionLog; // stats.js reads this to build per-day tag breakdowns

@@ -81,7 +81,11 @@ body.locked .lb,
 body.locked .stats-card,
 body.locked .quote { display: none; }
 
-/* Timer only: #zen stays as the way out, and the tag picker stays because Start needs a tag. */
+/* Timer only: #zen stays as the way out. The tag picker shows only while Focus or Stopwatch
+   still needs a tag (Start requires one); once picked, the tag is in the title instead. */
+body.zen .task:valid,
+body.zen[data-mode="short"] .task,
+body.zen[data-mode="long"] .task,
 body.zen #motivate,
 body.zen .settings,
 body.zen .signout,
@@ -91,14 +95,36 @@ body.zen .quote,
 body.zen .total,
 body.zen .modes { display: none; }
 
-/* Names the current mode, since the tabs are hidden here. */
-.modename { display: none; }
+/* Names the current mode and tag, since the tabs and picker are hidden here. */
+.modename { display: none; margin: 0 0 0.8rem; }
 body.zen .modename {
   display: block;
-  margin: 0 0 0.8rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 45%, #2a1a22); /* plain accent is too pale to read */
 }
+/* The tag, on its own line. Tags can be 60 characters. */
+.modename span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The clock grows to fill the screen, up to 28rem. --rest is the height of everything around it. */
+body.zen {
+  --rest: 23rem;
+  --ring: max(200px, min(100vw - 4.5rem, 100dvh - var(--rest), 28rem));
+}
+body.zen:has(.task:invalid) { --rest: 27rem; } /* the tag picker is showing */
+body.zen main { width: max(min(320px, 100vw - 3.5rem), var(--ring)); }
+body.zen .timer { width: var(--ring); height: var(--ring); }
+body.zen #time { font-size: calc(var(--ring) * 0.224); }
+body.zen .controls button { padding: 0.6rem 1.8rem; font-size: 1.1rem; }
 
 body.zen #zen { opacity: 0.5; }
 body.zen #zen:hover,

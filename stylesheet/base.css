@@ -9,6 +9,7 @@ body[data-theme="fireplace"] { --bg-img: url("../static/bg-fireplace.jpg"); }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh; /* phones: ignore the part hidden behind the address bar */
   padding: 5rem 0 1rem;
   box-sizing: border-box;
   display: grid;
@@ -22,6 +23,11 @@ body {
   color: var(--ink);
   font-family: "Quicksand", "Nunito", system-ui, sans-serif;
   transition: --g1 0.6s, --g2 0.6s;
+}
+
+/* Match the top padding so the card is truly centred. Short screens skip it to avoid scrolling. */
+@media (min-height: 620px) {
+  body { padding-bottom: 5rem; }
 }
 
 /* Floating glow blobs */

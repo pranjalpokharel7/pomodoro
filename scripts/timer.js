@@ -87,7 +87,7 @@ function setMode(m) {
   mode = m;
   remaining = planned = duration(m);
   document.body.dataset.mode = m;
-  $('modename').textContent = TITLES[m];
+  renderTitle();
   const tab = m === 'long' ? 'short' : m; // both breaks share the Break tab
   document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === tab));
   show();
