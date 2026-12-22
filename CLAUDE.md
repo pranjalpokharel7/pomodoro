@@ -29,6 +29,7 @@ Scripts, in load order:
 - Hours chart (`renderHours()` in `scripts/stats.js`): 24 bars for one day (native date picker `#hoursday`), each out of 60 minutes, cut from `segments`. `tick()` in `scripts/timer.js` grows the open segment every tick (`pomo-segments`), so a crash loses at most a tick; `mergeCloud()` unions segments by start.
 - `scripts/dropdown.js`: themed dropdown over any `<select class="themed">` (native popups can't be styled). The select stays the hidden source of truth; picking sets its value and fires `change`. After changing a themed select's options or value from code, call `syncDropdown(sel)` (`stats.js` does this for `#stats-user`). Loads before `stats.js`.
 - `scripts/calendar.js`: the custom date picker for the Hours chart (`#hoursday` is a button whose `.value` is `YYYY-MM-DD`, `#cal` is the popup, opens upward). Loads after `stats.js` because it calls `renderHours()`; the popup is a `<span>`, not a `<div>`, since it lives inside a `<p>` and a div would be ejected by the HTML parser.
+- `scripts/menu.js`: the phone-only ☰ menu (`#menu`, a native `popover` opened by `#menubtn`). Each item's `data-for` names the real button (clicked) or `<details>` (opened) it stands in for. Also closes all panels at load on phones, since they fill the screen there. Loads after everything that restores an open panel.
 - `scripts/main.js`: the initial `setMode('focus')`. Must stay last.
 
 Styles, in load order:
@@ -43,6 +44,7 @@ Styles, in load order:
 - `stylesheet/calendar.css`: the date picker popup. Loaded after `charts.css`.
 - `stylesheet/dropdown.css`: the themed dropdown. Loaded after `calendar.css`.
 - `stylesheet/quotes.css`: the quote card.
+- `stylesheet/menu.css`: phone layout (`max-width: 600px` or `max-height: 480px`, same query in `scripts/menu.js`): hides the corner buttons except `#zen` and ☰, and makes each open panel full-screen with its `<summary>` as the title bar and ✕. Must stay last, it overrides the panel styles.
 
 Other:
 
