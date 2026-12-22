@@ -193,8 +193,7 @@ $('done').onclick = finishWatch;
 
 $('skip').onclick = () => {
   stop();
-  setMode('focus');
-  start();
+  setMode('focus'); // wait for Start, same as when a break runs out
 };
 
 $('reset').onclick = () => {
