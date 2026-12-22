@@ -81,6 +81,29 @@ body.locked .lb,
 body.locked .stats-card,
 body.locked .quote { display: none; }
 
+/* Timer only: #zen stays as the way out, and the tag picker stays because Start needs a tag. */
+body.zen #motivate,
+body.zen .settings,
+body.zen .signout,
+body.zen .lb,
+body.zen .stats-card,
+body.zen .quote,
+body.zen .total,
+body.zen .modes { display: none; }
+
+/* Names the current mode, since the tabs are hidden here. */
+.modename { display: none; }
+body.zen .modename {
+  display: block;
+  margin: 0 0 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+body.zen #zen { opacity: 0.5; }
+body.zen #zen:hover,
+body.zen #zen:focus-visible { opacity: 1; }
+
 .gate h1 {
   margin: 0 0 0.6rem;
   color: #fff;

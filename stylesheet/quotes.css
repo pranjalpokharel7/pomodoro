@@ -3,7 +3,7 @@
   position: fixed;
   top: 0.8rem;
   left: 1rem;
-  right: 6.5rem; /* keep clear of the ✨ and ⚙️ buttons */
+  right: 9.5rem; /* keep clear of the three corner buttons */
   z-index: 2;
   margin: 0;
   padding: 0.7rem 1.2rem;

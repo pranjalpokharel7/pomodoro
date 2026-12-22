@@ -31,6 +31,18 @@ document.querySelectorAll('.theme-swatch').forEach(btn => {
   };
 });
 
+// Timer-only view, remembered across visits.
+const setZen = on => {
+  document.body.classList.toggle('zen', on);
+  $('zen').setAttribute('aria-pressed', on);
+};
+setZen(localStorage.getItem('pomo-zen') === '1');
+$('zen').onclick = () => {
+  const on = !document.body.classList.contains('zen');
+  setZen(on);
+  localStorage.setItem('pomo-zen', on ? 1 : 0);
+};
+
 // Close the settings panel when clicking elsewhere. The leaderboard stays put — it only
 // collapses when its own trophy icon is clicked.
 document.addEventListener('click', e => {

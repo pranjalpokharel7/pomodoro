@@ -22,6 +22,12 @@ body[data-mode="long"] {
   --g2: #f1ddff;
 }
 
+body[data-mode="watch"] {
+  --accent: #f29a4a;
+  --g1: #ffe6c7;
+  --g2: #fff3cf;
+}
+
 /* Theme blob colors — declared after mode rules so themes win on non-cozy themes.
    Cozy has no override: it keeps the original mode-responsive blobs. */
 
