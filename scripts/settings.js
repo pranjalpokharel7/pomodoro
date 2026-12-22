@@ -12,7 +12,7 @@ Object.keys(inputs).forEach(m => {
     const i = inputs[m];
     i.value = Math.min(+i.max, Math.max(+i.min, Math.round(+i.value) || +i.defaultValue));
     localStorage.setItem('pomo-mins', JSON.stringify({ focus: inputs.focus.value, short: inputs.short.value, long: inputs.long.value }));
-    if (!timer && mode === m) setMode(m);
+    if (mode === m && fresh()) setMode(m); // one in progress keeps its length
   };
 });
 

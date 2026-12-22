@@ -60,9 +60,9 @@ window.renderTags = renderTags; // profile.js calls this after a sign-in merge b
 window.getSessionLog = () => sessionLog; // stats.js reads this to build per-day tag breakdowns
 
 // Record a finished focus session. Called by finish() in scripts/timer.js.
-function logFocus(ms) {
+function logFocus(ms, at = Date.now()) {
   const label = taskText() || 'Focus';
-  sessionLog.unshift({ label, ms, at: Date.now() });
+  sessionLog.unshift({ label, ms, at });
   sessionLog = sessionLog.slice(0, LOG_KEPT);
   localStorage.setItem('pomo-log', JSON.stringify(sessionLog));
   const t = (taskTotals[label] ||= { ms: 0, n: 0 }); // accumulate for the per-task chart

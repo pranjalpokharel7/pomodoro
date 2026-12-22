@@ -4,6 +4,7 @@ const inputs = { focus: $('focusMin'), short: $('shortMin'), long: $('longMin') 
 
 let mode = 'focus';
 let remaining = 0; // ms left on the current interval
+let planned = 0; // its full length, fixed when it was set up, so editing the minutes can't change it midway
 let endAt = null; // timestamp the interval ends, only while running
 let lastTick = 0;
 let timer = null;
@@ -48,21 +49,21 @@ const dayKey = (t = Date.now()) => {
   const d = new Date(t);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
-const today = () => (days[dayKey()] ||= { ms: 0, n: 0 });
+const today = t => (days[dayKey(t)] ||= { ms: 0, n: 0 });
 function pruneDays() {
   const keep = new Set();
   for (let i = 0; i < DAYS_KEPT; i++) keep.add(dayKey(Date.now() - i * 86400000));
   for (const k of Object.keys(days)) if (!keep.has(k)) delete days[k];
 }
 
-const fresh = () => !timer && remaining === duration(mode); // nothing in progress, not even paused
+const fresh = () => !timer && remaining === planned; // nothing in progress, not even paused
 
 function show() {
   const watch = mode === 'watch';
   const text = clock(watch ? Math.floor(elapsed() / 1000) * 1000 : remaining);
   $('time').textContent = text;
   // The stopwatch has no end to count towards, so its ring laps once a minute.
-  $('ring').style.strokeDashoffset = CIRC * (1 - (watch ? elapsed() % 60000 / 60000 : remaining / duration(mode)));
+  $('ring').style.strokeDashoffset = CIRC * (1 - (watch ? elapsed() % 60000 / 60000 : remaining / planned));
   // One extra button at most, and none until there is something to reset, log or skip.
   $('reset').hidden = fresh() || mode !== 'focus';
   $('done').hidden = fresh() || !watch;
@@ -84,7 +85,7 @@ function save() {
 
 function setMode(m) {
   mode = m;
-  remaining = duration(m);
+  remaining = planned = duration(m);
   document.body.dataset.mode = m;
   const tab = m === 'long' ? 'short' : m; // both breaks share the Break tab
   document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === tab));
@@ -106,7 +107,7 @@ function start() {
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   audio.resume();
   endAt = Date.now() + remaining;
-  localStorage.setItem('pomo-running', JSON.stringify({ endAt, mode, at: Date.now() }));
+  localStorage.setItem('pomo-running', JSON.stringify({ endAt, mode, planned, at: Date.now() }));
   lastTick = Date.now();
   timer = setInterval(tick, 250);
   $('toggle').textContent = 'Pause';
@@ -118,16 +119,16 @@ function pause() {
   tick();
   if (!timer) return; // that tick ended the interval
   stop();
-  // A paused stopwatch isn't logged yet, so keep it across a refresh (see scripts/main.js).
-  if (mode === 'watch') localStorage.setItem('pomo-running', JSON.stringify({ mode, remaining }));
+  // Keep it across a refresh (see scripts/main.js).
+  localStorage.setItem('pomo-running', JSON.stringify({ mode, remaining, planned }));
   show();
 }
 
 function tick() {
-  const now = Date.now();
+  const now = Math.min(Date.now(), endAt); // a late tick (laptop asleep) must not count past the end
   if (working()) {
     total += now - lastTick;
-    today().ms += now - lastTick;
+    today(now).ms += now - lastTick;
     const last = segments[segments.length - 1];
     if (last?.e === lastTick) last.e = now; // same run: extend it, else Start opened a new one
     else segments.push({ s: lastTick, e: now });
@@ -139,11 +140,11 @@ function tick() {
   show();
 }
 
-function record(ms) {
+function record(ms, at = Date.now()) {
   sessions++;
-  today().n++;
+  today(at).n++;
   save();
-  window.logFocus?.(ms); // record this session in the history log (see scripts/tasks.js)
+  window.logFocus?.(ms, at); // record this session in the history log (see scripts/tasks.js)
 }
 
 // End the stopwatch and log however long it ran. Does nothing if there is nothing to log.
@@ -157,14 +158,15 @@ function finishWatch() {
 }
 
 function finish() {
+  const at = endAt; // not Date.now(): two open tabs must log the same timestamp to merge as one session
   stop();
   beep();
+  if (working()) record(planned, at);
   if (mode === 'focus') {
-    record(duration('focus'));
     setMode(sessions % 4 === 0 ? 'long' : 'short');
     start();
   } else if (mode === 'watch') {
-    finishWatch(); // hit the cap
+    setMode('watch'); // hit the cap
   } else {
     setMode('focus'); // a new focus session only starts on an explicit click
   }

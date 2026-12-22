@@ -37,6 +37,23 @@ const setAuth = (uid, name, id, refresh, secs) => {
 const signOut = () => {
   auth = null;
   localStorage.removeItem('pomo-auth');
+  wipe();
+  applyAuth();
+};
+
+// Signed out by the server (say, a changed password): work may not be in the cloud yet, so keep it here
+// for when the same person signs back in. Anyone else signing in wipes it (see the #gate handler).
+const lock = () => {
+  localStorage.setItem('pomo-owner', auth.uid);
+  auth = null;
+  localStorage.removeItem('pomo-auth');
+  if (timer) pause();
+  clearBoard();
+  applyAuth();
+};
+
+const wipe = () => {
+  localStorage.removeItem('pomo-owner');
   stop();
   total = sessions = 0;
   days = {};
@@ -45,25 +62,31 @@ const signOut = () => {
   window.clearHistory?.(); // next person on this device starts with a clean task + history
   setMode('focus');
   clearBoard();
-  applyAuth();
 };
 
 // ID tokens last an hour, so trade the refresh token for a new one when needed.
 // A changed or revoked password makes the refresh fail, which signs this device out.
 async function token() {
   if (Date.now() < auth.exp) return auth.id;
-  const r = await (await fetch(REFRESH, {
+  const { uid, refresh } = auth;
+  const res = await fetch(REFRESH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(auth.refresh)}`,
-  })).json();
-  if (!r.id_token) { signOut(); throw new Error('signed out'); }
+    body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refresh)}`,
+  });
+  const r = await res.json();
+  if (auth?.uid !== uid) throw new Error('user changed');
+  if (!r.id_token) {
+    if (res.status === 400) lock(); // refused; anything else is a server hiccup, so just try again later
+    throw new Error('no token');
+  }
   setAuth(auth.uid, auth.name, r.id_token, r.refresh_token, +r.expires_in);
   return auth.id;
 }
 
 const url = async path => `${DB}${path}.json?auth=${await token()}`;
-const get = async path => (await fetch(await url(path))).json();
+const ok = r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r; };
+const get = async u => ok(await fetch(u)).json();
 
 // Leaderboard range: 'today' | 'week' | 'all'. Ranks everyone by the selected range's time.
 let range = localStorage.getItem('pomo-lbrange') || 'all';
@@ -187,11 +210,17 @@ function mergeCloud(c) {
 }
 
 // Pull and merge my cloud record, push my score (including per-day buckets and a focus heartbeat), then show everyone's.
+// Resolves to true once my score is safely in the cloud.
 async function sync() {
-  if (!auth) return clearBoard();
+  if (!auth) { clearBoard(); return false; }
+  const { uid } = auth;
+  let saved = false;
   try {
-    mergeCloud(await get(`/${auth.uid}`));
-    await fetch(await url(`/${auth.uid}`), {
+    const mine = await url(`/${uid}`);
+    const cloud = await get(mine);
+    if (auth?.uid !== uid) return false; // someone else signed in meanwhile: not their data
+    mergeCloud(cloud);
+    ok(await fetch(mine, {
       method: 'PUT',
       body: JSON.stringify({
         name: auth.name,
@@ -205,12 +234,16 @@ async function sync() {
         active: timer && working() ? Date.now() : 0,
         task: timer && working() ? taskText() : '', // shared current task, only while focusing
       }),
-    });
-    lastAll = (await get('')) || {};
+    }));
+    saved = true;
+    const all = (await get(await url(''))) || {};
+    if (auth?.uid !== uid) return saved;
+    lastAll = all;
     renderBoard(lastAll);
   } catch {
     if (!auth) clearBoard();
   }
+  return saved;
 }
 
 $('gate').onsubmit = async e => {
@@ -229,6 +262,9 @@ $('gate').onsubmit = async e => {
     name = (prompt('First time here! What should we call you?') || '').trim().slice(0, 20) || email.split('@')[0].slice(0, 20);
     postJson(UPDATE, { idToken: d.idToken, displayName: name }).catch(() => {});
   }
+  const owner = localStorage.getItem('pomo-owner'); // set by lock()
+  if (owner && owner !== d.localId) wipe();
+  localStorage.removeItem('pomo-owner');
   setAuth(d.localId, name, d.idToken, d.refreshToken, +d.expiresIn);
 
   sync();
@@ -236,7 +272,9 @@ $('gate').onsubmit = async e => {
 
 $('signout').onclick = async () => {
   finishWatch(); // log a running stopwatch before the final push
-  await sync(); // push the latest score before this device forgets it
+  const saved = await sync(); // push the latest score before this device forgets it
+  if (!auth) return; // the server signed us out during that sync, and lock() kept the data
+  if (!saved && !confirm("Couldn't save your latest time online. Sign out anyway and lose it?")) return;
   signOut();
   $('email').focus();
 };

@@ -28,5 +28,6 @@ $('cal').onclick = e => {
   if (b.dataset.nav) { calMonth.setMonth(calMonth.getMonth() + +b.dataset.nav, 1); renderCal(); }
   else if (b.dataset.d) { $('cal').hidden = true; setHoursDay(b.dataset.d); }
 };
-document.addEventListener('click', e => { if (!e.target.closest('.datepick')) $('cal').hidden = true; });
+// isConnected: the month arrows redraw the popup, so by now the clicked arrow is out of the page.
+document.addEventListener('click', e => { if (e.target.isConnected && !e.target.closest('.datepick')) $('cal').hidden = true; });
 setHoursDay(dayKey());
