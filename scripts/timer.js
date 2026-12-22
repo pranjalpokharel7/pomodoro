@@ -100,6 +100,7 @@ function stop() {
 }
 
 function start() {
+  if (working() && !$('task').reportValidity()) return; // needs a tag; the browser points at the picker
   // Browsers only allow sound after a click, so make the audio context here.
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   audio.resume();

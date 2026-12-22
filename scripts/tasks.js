@@ -33,7 +33,7 @@ const NEW_TAG = '__new__'; // sentinel value of the "add a tag" option
 // The current label, capped to match the leaderboard field. Read by profile.js when syncing.
 const taskText = () => $('task').value.trim().slice(0, 60);
 
-// Rebuild the dropdown: a blank "no tag" option, every known tag (sorted), then "➕ New tag…".
+// Rebuild the dropdown: an unselectable blank prompt, every known tag (sorted), then "➕ New tag…".
 // `sel` is the tag to leave selected; defaults to the current pick, falling back to pomo-task.
 function updateTaskBorder() {
   $('task').style.borderColor = tagColor(taskText()) || '';
@@ -44,6 +44,7 @@ function renderTags(sel) {
   const names = new Set([...tags, ...Object.keys(taskTotals)].filter(Boolean));
   if (cur) names.add(cur);
   const opts = [new Option('What are you working on?', '')];
+  opts[0].disabled = true; // a prompt, not a choice: sessions need a tag
   for (const n of [...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))) {
     opts.push(new Option(n, n));
   }
@@ -119,7 +120,7 @@ $('task').onchange = () => {
   const v = $('task').value;
   if (v === NEW_TAG) {
     const name = (prompt('New tag name') || '').trim().slice(0, 60);
-    if (!name) return renderTags(); // cancelled or empty: revert to the previous pick
+    if (!name) return renderTags(localStorage.getItem('pomo-task') || ''); // cancelled or empty: revert to the previous pick
     if (!tags.includes(name)) { tags.push(name); saveTags(); }
     localStorage.setItem('pomo-task', name);
     renderTags(name);
