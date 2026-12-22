@@ -6,17 +6,16 @@
   <title>Pomodoro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="stylesheet/theme.css?v=30">
-  <link rel="stylesheet" href="stylesheet/base.css?v=30">
-  <link rel="stylesheet" href="stylesheet/buttons.css?v=30">
-  <link rel="stylesheet" href="stylesheet/stats.css?v=30">
-  <link rel="stylesheet" href="stylesheet/charts.css?v=30">
-  <link rel="stylesheet" href="stylesheet/calendar.css?v=30">
-  <link rel="stylesheet" href="stylesheet/dropdown.css?v=30">
-  <link rel="stylesheet" href="stylesheet/timer.css?v=30">
-  <link rel="stylesheet" href="stylesheet/radio.css?v=30">
-  <link rel="stylesheet" href="stylesheet/settings.css?v=30">
-  <link rel="stylesheet" href="stylesheet/quotes.css?v=30">
+  <link rel="stylesheet" href="stylesheet/theme.css?v=31">
+  <link rel="stylesheet" href="stylesheet/base.css?v=31">
+  <link rel="stylesheet" href="stylesheet/buttons.css?v=31">
+  <link rel="stylesheet" href="stylesheet/stats.css?v=31">
+  <link rel="stylesheet" href="stylesheet/charts.css?v=31">
+  <link rel="stylesheet" href="stylesheet/calendar.css?v=31">
+  <link rel="stylesheet" href="stylesheet/dropdown.css?v=31">
+  <link rel="stylesheet" href="stylesheet/timer.css?v=31">
+  <link rel="stylesheet" href="stylesheet/settings.css?v=31">
+  <link rel="stylesheet" href="stylesheet/quotes.css?v=31">
 </head>
 <body data-mode="focus" class="locked">
   <script>(function(){var t=localStorage.getItem('pomo-theme');if(t&&t!=='cozy')document.body.dataset.theme=t;})();</script>
@@ -99,8 +98,8 @@
 
     <div class="modes">
       <button data-mode="focus" class="active">Focus</button>
-      <button data-mode="short">Short break</button>
-      <button data-mode="long">Long break</button>
+      <button data-mode="short">Break</button>
+      <button data-mode="watch">Stopwatch</button>
     </div>
 
     <div class="timer">
@@ -115,45 +114,21 @@
 
     <div class="controls">
       <button id="toggle" class="primary">Start</button>
-      <button id="reset">Reset</button>
+      <button id="reset" hidden>Reset</button>
+      <button id="done" hidden>Done</button>
       <button id="skip" hidden>Skip break</button>
     </div>
-
-    <div class="music">
-      <button id="music" aria-label="Play music" title="Play music"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
-      <input type="range" id="vol" min="0" max="1" step="0.05" value="0.5" aria-label="Volume">
-    </div>
-    <div class="music">
-      <select id="station" aria-label="Music"></select>
-      <button id="ytadd" class="icon" aria-label="Add a YouTube link" title="Add a YouTube link">➕</button>
-      <button id="ytdel" class="icon" aria-label="Remove this link" title="Remove this link">🗑</button>
-    </div>
-    <div id="yt"></div>
-    <p class="credit">Streamed from <a href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a></p>
-
   </main>
-  <dialog id="ytdlg" class="ytdlg">
-    <form id="ytform" novalidate>
-      <h3>Add music</h3>
-      <input id="ytlink" type="url" placeholder="YouTube playlist or video link" aria-label="YouTube link">
-      <input id="ytname" placeholder="Name it" maxlength="40" aria-label="Name">
-      <p id="yterr" class="yterr" role="alert"></p>
-      <div>
-        <button class="primary">Save</button>
-      </div>
-    </form>
-  </dialog>
   <p id="quote" class="quote" role="status" aria-live="polite"></p>
-  <script src="scripts/common.js?v=30"></script>
-  <script src="scripts/timer.js?v=30"></script>
-  <script src="scripts/tasks.js?v=30"></script>
-  <script src="scripts/radio.js?v=30"></script>
-  <script src="scripts/quotes.js?v=30"></script>
-  <script src="scripts/settings.js?v=30"></script>
-  <script src="scripts/profile.js?v=30"></script>
-  <script src="scripts/dropdown.js?v=30"></script>
-  <script src="scripts/stats.js?v=30"></script>
-  <script src="scripts/calendar.js?v=30"></script>
-  <script src="scripts/main.js?v=30"></script>
+  <script src="scripts/common.js?v=31"></script>
+  <script src="scripts/timer.js?v=31"></script>
+  <script src="scripts/tasks.js?v=31"></script>
+  <script src="scripts/quotes.js?v=31"></script>
+  <script src="scripts/settings.js?v=31"></script>
+  <script src="scripts/profile.js?v=31"></script>
+  <script src="scripts/dropdown.js?v=31"></script>
+  <script src="scripts/stats.js?v=31"></script>
+  <script src="scripts/calendar.js?v=31"></script>
+  <script src="scripts/main.js?v=31"></script>
 </body>
 </html>

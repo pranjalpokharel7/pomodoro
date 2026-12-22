@@ -19,11 +19,3 @@ button.primary {
   background: var(--accent);
   color: #fff;
 }
-
-button.icon {
-  padding: 0.3rem 0.5rem;
-  font-size: 0.85rem;
-  opacity: 0.6;
-}
-
-button.icon:hover { opacity: 1; }

@@ -1,16 +1,18 @@
 try {
   const r = JSON.parse(localStorage.getItem('pomo-running'));
   if (r?.endAt > Date.now()) {
-    mode = r.mode || 'focus';
+    setMode(r.mode || 'focus');
     endAt = r.endAt;
     remaining = endAt - Date.now();
-    document.body.dataset.mode = mode;
-    $('skip').hidden = mode === 'focus';
-    document.querySelectorAll('.modes button').forEach(b =>
-      b.classList.toggle('active', b.dataset.mode === mode));
     lastTick = Date.now();
+    // The stopwatch logs its full time, so also count the time the page was closed.
+    if (mode === 'watch') lastTick = Math.min(lastTick, Math.max(r.at, segments.at(-1)?.e || 0));
     timer = setInterval(tick, 250);
     $('toggle').textContent = 'Pause';
+    show();
+  } else if (r?.mode === 'watch' && r.remaining > 0) { // paused stopwatch
+    setMode('watch');
+    remaining = r.remaining;
     show();
   } else {
     localStorage.removeItem('pomo-running');

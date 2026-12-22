@@ -1,5 +1,5 @@
 const CIRC = 2 * Math.PI * 54;
-const TITLES = { focus: 'Focus', short: 'Short break', long: 'Long break' };
+const TITLES = { focus: 'Focus', short: 'Short break', long: 'Long break', watch: 'Stopwatch' };
 const inputs = { focus: $('focusMin'), short: $('shortMin'), long: $('longMin') };
 
 let mode = 'focus';
@@ -20,7 +20,13 @@ const DAYS_KEPT = 30;
 let segments = [];
 try { segments = JSON.parse(localStorage.getItem('pomo-segments')) || []; } catch {}
 
-const duration = m => Math.max(1, Number(inputs[m].value) || 1) * 60000;
+// The stopwatch is a countdown from a cap that displays the time used, so start/pause/restore are shared
+// with the other modes. The cap also ends a stopwatch someone forgot about.
+const WATCH_MAX = 12 * 3600000;
+const elapsed = () => WATCH_MAX - remaining;
+const working = () => mode === 'focus' || mode === 'watch'; // modes whose time counts as focus
+
+const duration = m => m === 'watch' ? WATCH_MAX : Math.max(1, Number(inputs[m].value) || 1) * 60000;
 
 const pad = n => String(n).padStart(2, '0');
 const clock = ms => {
@@ -50,11 +56,19 @@ function pruneDays() {
 }
 
 function show() {
-  $('time').textContent = clock(remaining);
-  $('ring').style.strokeDashoffset = CIRC * (1 - remaining / duration(mode));
+  const watch = mode === 'watch';
+  const text = clock(watch ? Math.floor(elapsed() / 1000) * 1000 : remaining);
+  $('time').textContent = text;
+  // The stopwatch has no end to count towards, so its ring laps once a minute.
+  $('ring').style.strokeDashoffset = CIRC * (1 - (watch ? elapsed() % 60000 / 60000 : remaining / duration(mode)));
+  // One extra button at most, and none until there is something to reset, log or skip.
+  const fresh = !timer && remaining === duration(mode);
+  $('reset').hidden = fresh || mode !== 'focus';
+  $('done').hidden = fresh || !watch;
+  $('skip').hidden = fresh || working();
   $('total').textContent = hms(days[dayKey()]?.ms || 0); // the card shows today, not all-time
   $('sessions').textContent = days[dayKey()]?.n || 0;
-  document.title = timer ? `${clock(remaining)} · ${TITLES[mode]}` : 'Pomodoro';
+  document.title = timer ? `${text} · ${TITLES[mode]}` : 'Pomodoro';
 }
 
 function save() {
@@ -71,8 +85,8 @@ function setMode(m) {
   mode = m;
   remaining = duration(m);
   document.body.dataset.mode = m;
-  $('skip').hidden = m === 'focus';
-  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  const tab = m === 'long' ? 'short' : m; // both breaks share the Break tab
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === tab));
   show();
 }
 
@@ -82,7 +96,6 @@ function stop() {
   endAt = null;
   localStorage.removeItem('pomo-running');
   $('toggle').textContent = 'Start';
-  applyVolume(); // back to full volume when paused or reset
   window.sync?.(); // clear this device's "focusing now" dot on the leaderboard
 }
 
@@ -91,7 +104,7 @@ function start() {
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   audio.resume();
   endAt = Date.now() + remaining;
-  localStorage.setItem('pomo-running', JSON.stringify({ endAt, mode }));
+  localStorage.setItem('pomo-running', JSON.stringify({ endAt, mode, at: Date.now() }));
   lastTick = Date.now();
   timer = setInterval(tick, 250);
   $('toggle').textContent = 'Pause';
@@ -101,13 +114,16 @@ function start() {
 
 function pause() {
   tick();
+  if (!timer) return; // that tick ended the interval
   stop();
+  // A paused stopwatch isn't logged yet, so keep it across a refresh (see scripts/main.js).
+  if (mode === 'watch') localStorage.setItem('pomo-running', JSON.stringify({ mode, remaining }));
   show();
 }
 
 function tick() {
   const now = Date.now();
-  if (mode === 'focus') {
+  if (working()) {
     total += now - lastTick;
     today().ms += now - lastTick;
     const last = segments[segments.length - 1];
@@ -117,22 +133,36 @@ function tick() {
   lastTick = now;
   remaining = Math.max(0, endAt - now);
   if (remaining === 0) return finish();
-  applyVolume();
   save();
   show();
+}
+
+function record(ms) {
+  sessions++;
+  today().n++;
+  save();
+  window.logFocus?.(ms); // record this session in the history log (see scripts/tasks.js)
+}
+
+// End the stopwatch and log however long it ran. Does nothing if there is nothing to log.
+function finishWatch() {
+  if (mode !== 'watch') return;
+  if (timer) tick();
+  if (!elapsed()) return;
+  record(elapsed());
+  stop();
+  setMode('watch');
 }
 
 function finish() {
   stop();
   beep();
-  duckForChime();
   if (mode === 'focus') {
-    sessions++;
-    today().n++;
-    save();
-    window.logFocus?.(duration('focus')); // record this session in the history log (see scripts/tasks.js)
+    record(duration('focus'));
     setMode(sessions % 4 === 0 ? 'long' : 'short');
     start();
+  } else if (mode === 'watch') {
+    finishWatch(); // hit the cap
   } else {
     setMode('focus'); // a new focus session only starts on an explicit click
   }
@@ -157,6 +187,8 @@ function beep() {
 
 $('toggle').onclick = () => (timer ? pause() : start());
 
+$('done').onclick = finishWatch;
+
 $('skip').onclick = () => {
   stop();
   setMode('focus');
@@ -170,6 +202,10 @@ $('reset').onclick = () => {
 
 document.querySelectorAll('.modes button').forEach(b => {
   b.onclick = () => {
+    if (mode === 'watch') {
+      if (b.dataset.mode === 'watch') return;
+      finishWatch(); // log it rather than lose it
+    }
     if (timer && !confirm('Timer is running. Switch and reset it?')) return;
     stop();
     setMode(b.dataset.mode);

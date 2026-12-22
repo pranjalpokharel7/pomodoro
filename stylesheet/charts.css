@@ -15,7 +15,7 @@
   position: absolute;
   bottom: 3.2rem;
   left: 0;
-  width: min(18rem, 86vw);
+  width: min(18rem, calc(100vw - 4.6rem));
   padding: 0.8rem 1.2rem 1rem;
   background: rgba(255, 255, 255, 0.75);
   border: 1px solid rgba(255, 255, 255, 0.7);
@@ -134,6 +134,16 @@
 
 /* Recent-sessions button sits right of the 📊 one. */
 .hist { left: 4.4rem; }
+
+/* Phones: line the history popup up with the left edge so it doesn't run off the right one. */
+@media (max-width: 480px) {
+  .hist .panel { left: -3.4rem; }
+}
+
+/* Phones on their side: scroll inside the popup instead of losing its top. */
+@media (max-height: 480px) {
+  .stats-card .panel { max-height: calc(100vh - 7rem); overflow-y: auto; }
+}
 
 /* Hourly chart: 24 slim bars, tooltip shows the hour. */
 .hours { gap: 2px; }

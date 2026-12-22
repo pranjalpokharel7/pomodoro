@@ -38,7 +38,6 @@ const signOut = () => {
   auth = null;
   localStorage.removeItem('pomo-auth');
   stop();
-  radioStop(PLAY, 'Play music');
   total = sessions = 0;
   days = {};
   segments = [];
@@ -203,8 +202,8 @@ async function sync() {
         tasks: Object.entries(taskTotals).map(([label, t]) => ({ label, ms: Math.floor(t.ms) || 0, n: Math.floor(t.n) || 0 })),
         segments: segments.map(g => ({ s: Math.floor(g.s), e: Math.floor(g.e) })),
         log: sessionLog.map(e => ({ label: e.label, ms: Math.floor(e.ms) || 0, at: e.at })),
-        active: timer && mode === 'focus' ? Date.now() : 0,
-        task: timer && mode === 'focus' ? taskText() : '', // shared current task, only while focusing
+        active: timer && working() ? Date.now() : 0,
+        task: timer && working() ? taskText() : '', // shared current task, only while focusing
       }),
     });
     lastAll = (await get('')) || {};
@@ -236,6 +235,7 @@ $('gate').onsubmit = async e => {
 };
 
 $('signout').onclick = async () => {
+  finishWatch(); // log a running stopwatch before the final push
   await sync(); // push the latest score before this device forgets it
   signOut();
   $('email').focus();
